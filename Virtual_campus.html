@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Campus Virtual</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+<script src="https://unpkg.com/aframe-look-at-component@0.8.0/dist/aframe-look-at-component.min.js"></script>
+<style>
+
+body { margin:0; overflow:hidden; background:#000; font-family:Segoe UI }
+
+#welcome-popup{
+position:fixed; inset:0; background:rgba(0,0,0,.85);
+display:flex; justify-content:center; align-items:center; z-index:2000
+}
+#popup-content{
+background:#fff; padding:40px; border-radius:14px; width:440px;
+text-align:center; border:3px solid #333
+}
+#popup-content button{
+margin-top:20px; padding:14px 40px;
+border:none; background:#1e88e5; color:#fff;
+font-weight:bold; border-radius:8px; cursor:pointer
+}
+
+#ui{
+position:fixed; bottom:30px; left:30px; z-index:999;
+display:flex; gap:10px
+}
+.fly-btn, select{
+padding:14px 18px; font-weight:bold;
+border-radius:8px; border:2px solid #333;
+background:#fff; cursor:pointer
+}
+
+#minimap-container{
+position:fixed; bottom:30px; right:30px;
+width:220px; height:220px; border-radius:50%;
+background:#fff; border:3px solid #222; overflow:hidden; z-index:1000
+}
+</style>
+</head>
+
+<body>
+
+<div id="welcome-popup">
+<div id="popup-content">
+<h2>Campus Navigation</h2>
+<ul style="text-align:left">
+<li>WASD – Move</li>
+<li>SHIFT – Sprint</li>
+<li>P – Flight Mode</li>
+<li>SPACE / X – Fly Up / Down</li>
+</ul>
+<button onclick="closePopup()">ENTER CAMPUS</button>
+</div>
+</div>
+
+<!-- UI -->
+<div id="ui">
+<button id="flyBtn" class="fly-btn" onclick="toggleFly()">ENABLE FLIGHT</button>
+<button class="fly-btn" onclick="toggleDayNight()">DAY MODE</button>
+
+<select onchange="teleport(this.value)">
+<option value="">TELEPORT TO</option>
+<option value="150 1.6 -100">Block A</option>
+<option value="-20 1.6 -40">Block B</option>
+<option value="100 1.6 80">Block C</option>
+<option value="100 1.6 -10">Workshop</option>
+<option value="-20 1.6 120">Girls Hostel</option>
+<option value="230 1.6 150">Boys Hostel</option>
+<option value="200 1.6 40">Ground</option>
+</select>
+</div>
+
+<div id="minimap-container">
+<canvas id="minimap" width="220" height="220"></canvas>
+</div>
+
+<a-scene id="scene" fog="type:exponential; color:#87CEEB; density:0.00035">
+
+<a-assets>
+<a-mixin id="road" geometry="primitive:plane" material="color:#1f1f1f"></a-mixin>
+<a-mixin id="labelText" look-at="#player-cam" align="center" color="#111"></a-mixin>
+</a-assets>
+
+<!-- PLAYER -->
+<a-entity id="rig" position="270 1.6 -150" movement-controls="speed:0.8">
+<a-camera id="player-cam" look-controls pointer-lock-enabled="true"></a-camera>
+</a-entity>
+
+<!-- SKY & LIGHTS -->
+<a-sky id="sky" color="#87CEEB"></a-sky>
+<a-light id="ambient" type="ambient" intensity="0.9"></a-light>
+<a-light id="sun" type="directional" position="30 80 20" intensity="0.6"></a-light>
+
+<a-plane rotation="-90 0 0" width="2000" height="2000" color="#7cb342"></a-plane>
+
+<!-- PATH NETWORK -->
+<a-entity position="0 0.02 0">
+<a-entity mixin="road" rotation="-90 0 0" scale="250 10 1" position="150 0 -150" class="road-obj"></a-entity>
+<a-entity mixin="road" rotation="-90 0 0" scale="10 400 1" position="270 0 0" class="road-obj"></a-entity>
+<a-entity mixin="road" rotation="-90 0 0" scale="10 200 1" position="240 0 -40" class="road-obj"></a-entity>
+<a-entity mixin="road" rotation="-90 0 0" scale="150 10 1" position="100 0 30" class="road-obj"></a-entity>
+<a-entity mixin="road" rotation="-90 0 0" scale="10 260 1" position="40 0 10" class="road-obj"></a-entity>
+</a-entity>
+
+<!-- BLOCK A -->
+<a-entity position="150 0 -100">
+<a-box width="160" height="12" depth="80" color="#e3f2fd" class="map-obj"></a-box>
+<a-box width="162" height="1" depth="82" position="0 6.5 0" color="#90caf9"></a-box>
+<a-entity position="0 18 0">
+<a-plane width="50" height="12" color="#fff" opacity="0"></a-plane>
+<a-text value="BLOCK A" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+<!-- BLOCK B -->
+<a-entity position="-20 0 -40">
+<a-box width="70" height="16" depth="160" color="#fff9c4" class="map-obj"></a-box>
+<a-box width="72" height="1" depth="162" position="0 8.5 0" color="#fdd835"></a-box>
+<a-entity position="0 22 0">
+<a-plane width="40" height="10" color="#fff" opacity="0.85"></a-plane>
+<a-text value="BLOCK B" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+<!-- BLOCK C -->
+<a-entity position="100 0 80">
+<a-box width="80" height="12" depth="70" color="#dcedc8" class="map-obj"></a-box>
+<a-box width="82" height="1" depth="72" position="0 6.5 0" color="#aed581"></a-box>
+<a-entity position="0 18 0">
+<a-plane width="34" height="9" color="#fff" opacity="0.85"></a-plane>
+<a-text value="BLOCK C" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+<!-- WORKSHOP -->
+<a-entity position="100 0 -10">
+<a-box width="80" height="4" depth="45" color="#cfd8dc" class="map-obj"></a-box>
+<a-box width="82" height="0.8" depth="47" position="0 2.5 0" color="#90a4ae"></a-box>
+<a-entity position="0 8 0">
+<a-plane width="36" height="9" color="#fff" opacity="0.85"></a-plane>
+<a-text value="WORKSHOP" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+<!-- GIRLS HOSTEL -->
+<a-entity position="-20 0 120">
+<a-box width="70" height="16" depth="60" color="#f8bbd0" class="map-obj"></a-box>
+<a-entity position="0 22 0">
+<a-plane width="44" height="10" color="#fff" opacity="0.85"></a-plane>
+<a-text value="GIRL'S HOSTEL" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+<!-- BOYS HOSTEL -->
+<a-entity position="230 0 150">
+<a-box width="90" height="20" depth="70" color="#bbdefb" class="map-obj"></a-box>
+<a-entity position="0 26 0">
+<a-plane width="48" height="10" color="#fff" opacity="0.85"></a-plane>
+<a-text value="BOY'S HOSTEL" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+<!-- GROUND -->
+<a-entity position="200 0.3 40">
+<a-box width="100" height="0.5" depth="140" color="#a1887f" class="map-obj"></a-box>
+<a-entity position="0 8 0">
+<a-plane width="36" height="9" color="#fff" opacity="0.85"></a-plane>
+<a-text value="GROUND" scale="15 15 15" mixin="labelText"></a-text>
+</a-entity>
+</a-entity>
+
+</a-scene>
+
+<script>
+let fly=false, night=false
+const rig=document.querySelector("#rig")
+const sky=document.querySelector("#sky")
+const ambient=document.querySelector("#ambient")
+const sun=document.querySelector("#sun")
+const scene=document.querySelector("#scene")
+
+function closePopup(){
+document.getElementById("welcome-popup").style.display="none"
+}
+
+function toggleFly(){
+fly=!fly
+rig.setAttribute("movement-controls",`speed:${fly?1.5:0.8}; fly:${fly}`)
+document.getElementById("flyBtn").innerText=fly?"DISABLE FLIGHT":"ENABLE FLIGHT"
+}
+
+function toggleDayNight(){
+night=!night
+if(night){
+sky.setAttribute("color","#0b132b")
+ambient.setAttribute("intensity","0.25")
+sun.setAttribute("intensity","0.2")
+scene.setAttribute("fog","color:#0b132b; density:0.001")
+}else{
+sky.setAttribute("color","#87CEEB")
+ambient.setAttribute("intensity","0.9")
+sun.setAttribute("intensity","0.6")
+scene.setAttribute("fog","color:#87CEEB; density:0.00035")
+}
+}
+
+function teleport(pos){
+if(!pos) return
+const [x,y,z]=pos.split(" ").map(Number)
+rig.object3D.position.set(x,y,z)
+}
+</script>
+
+</body>
+</html>
